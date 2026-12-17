@@ -1182,18 +1182,48 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     };
     let activeCandidateEditId = null;
 
-    function handleStaffLogin(e) {
-      e.preventDefault();
-      const email = document.getElementById('login-email').value.trim().toLowerCase();
-      const pass = document.getElementById('login-password').value;
-      const acct = STAFF_ACCOUNTS[email];
-      if (!acct || acct.pass !== pass) {
-        document.getElementById('login-step1-err').hidden = false;
-        return;
-      }
-      document.getElementById('login-step1-err').hidden = true;
-      enterPortal({ role: acct.role, email, qrOnly: false });
-    }
+    async function handleStaffLogin(e) {
+  e.preventDefault();
+
+  const email = document.getElementById('login-email').value.trim().toLowerCase();
+  const pass = document.getElementById('login-password').value;
+  const errorBox = document.getElementById('login-step1-err');
+
+  errorBox.hidden = true;
+
+  if (!db) {
+    errorBox.hidden = false;
+    errorBox.textContent = 'Supabase connection is unavailable.';
+    return;
+  }
+
+  const { data, error } = await db.auth.signInWithPassword({
+    email: email,
+    password: pass
+  });
+
+  if (error || !data.user) {
+    errorBox.hidden = false;
+    errorBox.textContent = 'Invalid Mail ID or password for HR / Admin.';
+    return;
+  }
+
+  const staffRoles = {
+    'iamanand8011@gmail.com': 'ADMIN',
+    'hr.talent@pool.com': 'HR'
+  };
+
+  const role = staffRoles[email];
+
+  if (!role) {
+    await db.auth.signOut();
+    errorBox.hidden = false;
+    errorBox.textContent = 'This account is not authorized for staff login.';
+    return;
+  }
+
+  enterPortal({ role: role, email: email, qrOnly: false });
+}
 
     function openCandidatePortalGate() {
       document.getElementById('view-staff-login').hidden = true;
