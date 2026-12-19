@@ -2125,16 +2125,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
   modal.style.display = 'flex';
 }
-      const theadHtml = `<thead class="bg-light-surface-container-low text-label-sm uppercase text-light-on-surface-variant border-b border-light-outline-variant"><tr>${headers.map(h => `<th class="px-3 py-2 text-left whitespace-nowrap">${h}</th>`).join('')}</tr></thead>`;
-      const tbodyHtml = rows.length
-        ? `<tbody class="divide-y divide-light-outline-variant/60">${rows.map(r => `<tr>${r.map(cell => `<td class="px-3 py-2 whitespace-nowrap text-light-on-surface">${cell}</td>`).join('')}</tr>`).join('')}</tbody>`
-        : `<tbody><tr><td colspan="${headers.length}" class="px-3 py-6 text-center text-light-on-surface-variant">No records to export yet.</td></tr></tbody>`;
-      table.innerHTML = theadHtml + tbodyHtml;
-
-      const csvLines = [headers.map(csvCell).join(',')].concat(rows.map(r => r.map(csvCell).join(',')));
-      raw.value = csvLines.join('\n');
-      modal.hidden = false;
-    }
+      
 
     function closeExportModal() {
       const modal = document.getElementById('export-modal');
