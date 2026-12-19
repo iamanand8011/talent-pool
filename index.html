@@ -2032,42 +2032,99 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       return '"' + s.replace(/"/g, '""') + '"';
     }
 
-    function openExportModal(mode) {
-      const modal = document.getElementById('export-modal');
-      const title = document.getElementById('export-modal-title');
-      const sub = document.getElementById('export-modal-sub');
-      const table = document.getElementById('export-preview-table');
-      const raw = document.getElementById('export-csv-raw');
-      const msg = document.getElementById('export-copy-msg');
-      if (!modal || !table || !raw) return;
-      msg.textContent = '';
+ function openExportModal(mode) {
+  const modal = document.getElementById('export-modal');
+  const title = document.getElementById('export-modal-title');
+  const sub = document.getElementById('export-modal-sub');
+  const table = document.getElementById('export-preview-table');
+  const raw = document.getElementById('export-csv-raw');
+  const msg = document.getElementById('export-copy-msg');
 
-      let headers = [];
-      let rows = [];
-      const list = loadRecords();
+  if (!modal || !table || !raw) return;
+  if (msg) msg.textContent = '';
 
-      if (mode === 'ADMIN') {
-        title.textContent = 'Admin Overview — Excel / CSV Export';
-        sub.textContent = 'Regional Budget, Actual, Gap, and candidate counts ready to copy into Excel or Google Sheets.';
-        headers = ['Region / City', 'Budget', 'Actual', 'Actual Gap', 'Total Candidates', 'Selected'];
-        const budgets = loadBudgets();
-        rows = budgets.map(b => {
-          const regionRows = list.filter(c => (c.region || '').toLowerCase() === (b.region || '').toLowerCase());
-          const selectedCount = regionRows.filter(c => c.selectionStatus === 'Selected').length;
-          const gap = (Number(b.budget) || 0) - (Number(b.actual) || 0);
-          return [b.region, Number(b.budget) || 0, Number(b.actual) || 0, gap, regionRows.length, selectedCount];
-        });
-      } else {
-        title.textContent = 'FO Performance — Excel / CSV Export';
-        sub.textContent = 'Candidate & Field Officer tracking sheet ready to copy into Excel or Google Sheets.';
-        headers = ['Candidate ID', 'Name', 'Mobile', 'Role', 'FO Number', 'Region / Place', 'Pincode', 'Distance (km)', 'HR Status', 'Equifax', 'Selection', 'VI Date', 'VI Status', 'Room Code'];
-        rows = list.map(c => [
-          c.id, c.name, c.mobile, c.role, c.foNumber || '', c.region || '', c.pincode || '',
-          c.distanceKm || 0, c.hrStatus || 'Pending', c.equifaxStatus || 'Pending',
-          c.selectionStatus || 'Pending', c.viDate || '', c.viStatus || 'Pending', c.roomCode || ''
-        ]);
-      }
+  let headers = [];
+  let rows = [];
+  const list = loadRecords();
 
+  if (mode === 'ADMIN') {
+    title.textContent = 'Admin Overview — Excel / CSV Export';
+    sub.textContent = 'Regional Budget, Actual, Gap, and candidate counts ready to copy into Excel or Google Sheets.';
+
+    headers = [
+      'Region / City', 'Budget', 'Actual', 'Actual Gap',
+      'Total Candidates', 'Selected'
+    ];
+
+    const budgetData = loadBudgets();
+
+    const budgets = Object.entries(budgetData || {}).map(([region, values]) => ({
+      region,
+      ...(values && typeof values === 'object' ? values : {})
+    }));
+
+    rows = budgets.map(b => {
+      const regionRows = list.filter(c =>
+        (c.region || '').toLowerCase() === (b.region || '').toLowerCase()
+      );
+
+      const selectedCount = regionRows.filter(
+        c => c.selectionStatus === 'Selected'
+      ).length;
+
+      const gap = (Number(b.budget) || 0) - (Number(b.actual) || 0);
+
+      return [
+        b.region,
+        Number(b.budget) || 0,
+        Number(b.actual) || 0,
+        gap,
+        regionRows.length,
+        selectedCount
+      ];
+    });
+
+  } else {
+    title.textContent = 'FO Performance — Excel / CSV Export';
+    sub.textContent = 'Candidate & Field Officer tracking sheet ready to copy into Excel or Google Sheets.';
+
+    headers = [
+      'Candidate ID', 'Name', 'Mobile', 'Role', 'FO Number',
+      'Region / Place', 'Pincode', 'Distance (km)', 'HR Status',
+      'Equifax', 'Selection', 'VI Date', 'VI Status', 'Room Code'
+    ];
+
+    rows = list.map(c => [
+      c.id, c.name, c.mobile, c.role, c.foNumber || '',
+      c.region || '', c.pincode || '', c.distanceKm || 0,
+      c.hrStatus || 'Pending', c.equifaxStatus || 'Pending',
+      c.selectionStatus || 'Pending', c.viDate || '',
+      c.viStatus || 'Pending', c.roomCode || ''
+    ]);
+  }
+
+  const escapeCSV = value =>
+    '"' + String(value ?? '').replace(/"/g, '""') + '"';
+
+  const csv = [headers, ...rows]
+    .map(row => row.map(escapeCSV).join(','))
+    .join('\n');
+
+  raw.value = csv;
+
+  table.innerHTML = `
+    <thead>
+      <tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr>
+    </thead>
+    <tbody>
+      ${rows.map(row =>
+        `<tr>${row.map(v => `<td>${v ?? ''}</td>`).join('')}</tr>`
+      ).join('')}
+    </tbody>
+  `;
+
+  modal.style.display = 'flex';
+}
       const theadHtml = `<thead class="bg-light-surface-container-low text-label-sm uppercase text-light-on-surface-variant border-b border-light-outline-variant"><tr>${headers.map(h => `<th class="px-3 py-2 text-left whitespace-nowrap">${h}</th>`).join('')}</tr></thead>`;
       const tbodyHtml = rows.length
         ? `<tbody class="divide-y divide-light-outline-variant/60">${rows.map(r => `<tr>${r.map(cell => `<td class="px-3 py-2 whitespace-nowrap text-light-on-surface">${cell}</td>`).join('')}</tr>`).join('')}</tbody>`
