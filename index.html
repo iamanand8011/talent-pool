@@ -1097,6 +1097,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <span class="material-symbols-outlined text-body-md" aria-hidden="true">content_copy</span>
             <span>Copy for Excel</span>
           </button>
+          <button type="button" onclick="downloadExportCSV()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-green-600 text-white text-label-sm hover:bg-green-700">
+  <span class="material-symbols-outlined">download</span>
+  <span>Download Excel</span>
+</button>
           <button type="button" onclick="closeExportModal()" class="px-3 py-1.5 rounded border border-light-outline-variant text-label-sm text-light-on-surface">Close</button>
         </div>
       </header>
